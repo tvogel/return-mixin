@@ -17,6 +17,7 @@ from bhkw_onoff import bhkw_onoff
 from feed_121517 import feed_121517
 from tww_11 import tww_11
 import restart_wp_11
+from mqtt_publisher import MqttPublisher
 
 @dataclass
 class ControllerConfig:
@@ -42,10 +43,12 @@ class ControllerConfig:
 class ControllerManager:
   """Manages control modules and their common operations"""
 
-  def __init__(self):
+  def __init__(self, publisher: Optional[MqttPublisher] = None):
     self.controllers: Dict[str, ControllerConfig] = {}
     self.diagnostics: Dict[str, List] = {}
     self.locks: Dict[str, threading.Lock] = {}
+    # Optional: diagnostics and parameters also go to MQTT (glt/ctl/...).
+    self.publisher = publisher
 
   def register_controller(self, config: ControllerConfig):
     """Register a new controller"""
@@ -65,9 +68,34 @@ class ControllerManager:
       self.diagnostics[controller_name].append(entry)
       if len(self.diagnostics[controller_name]) > config.max_diagnostics:
         self.diagnostics[controller_name].pop(0)
+    if self.publisher is not None:
+      self.publisher.publish_diagnostics(controller_name, entry)
+
+  def all_parameters(self) -> Dict[str, Any]:
+    """Current parameters of all controllers, skipping any that fail."""
+    parameters = {}
+    for name, config in self.controllers.items():
+      try:
+        parameters[name] = config.module.get_parameters()
+      except Exception as e:
+        print(f"Error reading parameters of {name}: {e}")
+    return parameters
+
+  def publish_parameters(self, controller_name: str):
+    """Publish the parameters of one controller after a change."""
+    if self.publisher is None:
+      return
+    try:
+      params = self.controllers[controller_name].module.get_parameters()
+    except Exception as e:
+      print(f"Error reading parameters of {controller_name}: {e}")
+      return
+    self.publisher.publish_parameters(controller_name, params)
 
   def start_control_loops(self):
     """Start all control loops"""
+    if self.publisher is not None:
+      self.publisher.start(self.all_parameters)
     for name, config in self.controllers.items():
       if config.control_loop_handler:
         thread = threading.Thread(target=config.control_loop_handler)
@@ -106,7 +134,7 @@ app = Flask(__name__)
 app.template_folder = 'templates'
 app.static_folder = 'static'
 
-controller_manager = ControllerManager()
+controller_manager = ControllerManager(MqttPublisher.from_env())
 
 # Controller configurations
 CONTROLLER_CONFIGS = [
@@ -217,10 +245,12 @@ def create_routes():
         if request.method == 'POST':
           if hasattr(config.module, 'set_parameters'):
             config.module.set_parameters(request.json)
+            controller_manager.publish_parameters(config.name)
           else:
             # Handle restart_wp_11 special case
             params = request.get_json(force=True)
             config.module.set_parameters(params)
+            controller_manager.publish_parameters(config.name)
             return jsonify({'status': 'ok'})
 
         return jsonify(config.module.get_parameters())

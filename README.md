@@ -78,6 +78,21 @@ You can adjust the following parameters;
 - Threshold temperature for activating the BWK
 - Duration of activating the BWK
 
+## MQTT
+
+Diagnostics and parameters of all control modules are also published via MQTT
+(`mqtt_publisher.py`), for logging and visualisation in MBPP:
+
+- `glt/ctl/<module>/diag`: every control loop iteration, JSON, not retained
+- `glt/ctl/<module>/params`: current parameters, JSON, retained; republished after every change and reconnect
+- `glt/ctl/status`: `online` / `offline`, retained (Last Will)
+
+`<module>` is the controller name of the web interface (`return-mixin`, `bwk-onoff`, `pk-onoff`, `bhkw-onoff`, `restart-wp-11`, `tww-11`, `feed-121517`).
+
+Configuration in `.env`: `MQTT_USER` and `MQTT_PASSWORD` (as for Feed 12/15/17), optionally `MQTT_HOST` (default `mqtt.uferwerk.org`), `MQTT_PORT` (default `8883`), `MQTT_TLS` (default `true`), `MQTT_CTL_PREFIX` (default `glt/ctl`), `MQTT_CTL_CLIENT_ID` and `MQTT_CTL_ENABLED=false` to switch it off. The MQTT user needs write access to `glt/ctl/#`. Publishing errors never affect the control loops.
+
+Tests: `python -m unittest tests.test_mqtt_publisher`
+
 ## Development
 
 To run the application locally for development purposes:

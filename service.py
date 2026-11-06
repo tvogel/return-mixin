@@ -31,6 +31,8 @@ class PyADSService(win32serviceutil.ServiceFramework):
         self.ReportServiceStatus(win32service.SERVICE_STOP_PENDING)
         win32event.SetEvent(self.hWaitStop)
         self.stop_requested = True
+        if controller_manager.publisher is not None:
+            controller_manager.publisher.stop()
 
     def SvcDoRun(self):
         self.ReportServiceStatus(win32service.SERVICE_RUNNING)

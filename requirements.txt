@@ -20,6 +20,7 @@ MarkupSafe==3.0.2
 matplotlib-inline==0.1.7
 nest-asyncio==1.6.0
 packaging==24.2
+paho-mqtt==2.2.0
 parso==0.8.4
 pexpect==4.9.0
 platformdirs==4.3.6
