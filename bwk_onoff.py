@@ -7,6 +7,7 @@ import time
 import control
 from bwk import BWK
 from pk import PK
+import pk_state
 from base_control_module import BaseControlModule
 from distribution import any_consumer_on
 from buffer_tank import BufferTank
@@ -40,6 +41,7 @@ class BwkOnOff(BaseControlModule):
     self.last_update_dt = None
     self.value_ema = EMA(0.5 ** (1/60))  # 50% per minute
     self.auto_off_dt = None
+    self.pk_state = pk_state.get()
 
   def _set_module_parameters(self, params):
     self.value_ema.decay_factor = params.get('decay_factor', self.value_ema.decay_factor)
@@ -67,13 +69,19 @@ class BwkOnOff(BaseControlModule):
 
     self.buffer_tank.update(dt)
 
-    if not pk.is_available():
+    # The boiler delivers no heat while it burns out or cleans itself, which the
+    # PLC flags do not show: treat it like an unavailable PK.
+    pk_not_heating = self.pk_state is not None and self.pk_state.is_not_heating()
+
+    if not pk.is_available() or pk_not_heating:
       # solo mode
       diagnostics = {
         'mode': 'solo',
         'bwk': bwk.diagnostics(),
         'buffer_tank': self.buffer_tank.diagnostics()
       }
+      if pk_not_heating:
+        diagnostics['pk_state'] = self.pk_state.state()
 
       if (control_bwk := self.buffer_tank.get_control()) is not None and control_bwk != bwk.control:
         diagnostics['control_bwk'] = control.control_str(control_bwk)

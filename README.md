@@ -113,3 +113,11 @@ python service.py remove
 ## License
 
 This project is licensed under the MIT License.
+
+## PK state from MBPP
+
+The PLC flags behind `PK.is_available()` do not show every time the pellet boiler stops heating (burnout, self-cleaning). `bwk_onoff.py` therefore also reads the HDG state (register 21, published by MBPP on `pk/view/dashboard/state`, retained) via MQTT (`pk_state.py`). While it is 6 (Ausbrennen) or 14 (Reinigung), the BWK treats the PK like an unavailable one (solo mode, `pk_state` in the diagnostics). While the state is unknown (no connection, no message yet), nothing changes.
+
+Same broker and credentials as above; optionally `MQTT_PK_STATE_TOPIC`, `MQTT_PK_STATE_MAX_AGE_HOURS` (ignore an older state, default no limit) and `MQTT_PK_STATE_ENABLED=false` to switch it off. The MQTT user needs read access to `pk/view/dashboard/state`.
+
+Tests: `python -m unittest tests.test_pk_state`
