@@ -142,6 +142,13 @@ def get() -> Optional[PkState]:
   with _instance_lock:
     if _instance is not None:
       return _instance
+    # bwk_onoff is instantiated while web_api is still importing, i.e. before
+    # feed_121517 / tww_11 call load_dotenv(): load the .env here, too.
+    try:
+      from dotenv import load_dotenv
+      load_dotenv()
+    except ImportError:
+      pass
     if not _env_bool('MQTT_PK_STATE_ENABLED', True):
       logger.info('PK state via MQTT disabled (MQTT_PK_STATE_ENABLED)')
       return None
