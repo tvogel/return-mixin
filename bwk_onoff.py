@@ -37,6 +37,7 @@ class BwkOnOff(BaseControlModule):
     self.buffer_tank = BufferTank(self.plc, 64, 58)
     self.threshold = 60 # degrees
     self.auto_duration_minutes = 10
+    self.solo_during_pk_cleaning = True
 
     self.last_update_dt = None
     self.value_ema = EMA(0.5 ** (1/60))  # 50% per minute
@@ -47,6 +48,7 @@ class BwkOnOff(BaseControlModule):
     self.value_ema.decay_factor = params.get('decay_factor', self.value_ema.decay_factor)
     self.threshold = params.get('threshold', self.threshold)
     self.auto_duration_minutes = params.get('auto_duration_minutes', self.auto_duration_minutes)
+    self.solo_during_pk_cleaning = bool(params.get('solo_during_pk_cleaning', self.solo_during_pk_cleaning))
     self.buffer_tank.set_parameters(params.get('buffer_tank', self.buffer_tank.parameters()))
 
   def _get_module_parameters(self):
@@ -54,6 +56,7 @@ class BwkOnOff(BaseControlModule):
       'decay_factor': self.value_ema.decay_factor,
       'threshold': self.threshold,
       'auto_duration_minutes': self.auto_duration_minutes,
+      'solo_during_pk_cleaning': self.solo_during_pk_cleaning,
       'buffer_tank': self.buffer_tank.parameters()
     }
 
@@ -71,7 +74,8 @@ class BwkOnOff(BaseControlModule):
 
     # The boiler delivers no heat while it burns out or cleans itself, which the
     # PLC flags do not show: treat it like an unavailable PK.
-    pk_not_heating = self.pk_state is not None and self.pk_state.is_not_heating()
+    pk_not_heating = self.solo_during_pk_cleaning \
+        and self.pk_state is not None and self.pk_state.is_not_heating()
 
     if not pk.is_available() or pk_not_heating:
       # solo mode

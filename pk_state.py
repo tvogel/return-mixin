@@ -10,14 +10,12 @@ the payload is JSON with ``raw_value`` (the register value).
 Configuration from the environment (``.env``, same broker and credentials as
 ``mqtt_publisher.py``):
 
-- ``MQTT_PK_STATE_ENABLED`` (default ``true``)
 - ``MQTT_PK_STATE_TOPIC`` (default ``pk/view/dashboard/state``)
 - ``MQTT_HOST``, ``MQTT_PORT``, ``MQTT_TLS``, ``MQTT_USER``, ``MQTT_PASSWORD``
 - ``MQTT_PK_STATE_MAX_AGE_HOURS`` (default ``0`` = no limit): ignore a state
   older than this
 
-Fail-safe: while the state is unknown (no message yet, no connection, disabled,
-paho missing) it never vetoes anything, so the behaviour is exactly the one
+Fail-safe: while the state is unknown (no message yet, no connection, paho missing) it never vetoes anything, so the behaviour is exactly the one
 without this module. The message is retained, so the state is known right after
 connecting.
 """
@@ -149,9 +147,6 @@ def get() -> Optional[PkState]:
       load_dotenv()
     except ImportError:
       pass
-    if not _env_bool('MQTT_PK_STATE_ENABLED', True):
-      logger.info('PK state via MQTT disabled (MQTT_PK_STATE_ENABLED)')
-      return None
     try:
       instance = PkState(
         topic=os.getenv('MQTT_PK_STATE_TOPIC') or DEFAULT_TOPIC,
