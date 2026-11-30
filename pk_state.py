@@ -29,6 +29,8 @@ import threading
 import time
 from typing import Any, Optional
 
+import control
+
 logger = logging.getLogger(__name__)
 
 # HDG register 21 "Anlage Zustand"
@@ -91,6 +93,12 @@ class PkState:
   def is_not_heating(self) -> bool:
     """True while the boiler burns out or cleans itself; False if unknown."""
     return self.state() in NO_HEATING_STATES
+
+  def is_unexpectedly_not_heating(self, pk_control: Any) -> bool:
+    """Like is_not_heating(), but False if the PK was switched off on purpose
+    (e.g. by PK on/off): it may then be started again with priority, so the
+    BWK must not take over because of the burnout."""
+    return pk_control != control.OFF and self.is_not_heating()
 
   # MQTT --------------------------------------------------------------------
 

@@ -116,7 +116,7 @@ This project is licensed under the MIT License.
 
 ## PK state from MBPP
 
-The PLC flags behind `PK.is_available()` do not show every time the pellet boiler stops heating (burnout, self-cleaning). `bwk_onoff.py` therefore also reads the HDG state (register 21, published by MBPP on `pk/view/dashboard/state`, retained) via MQTT (`pk_state.py`). While it is 6 (Ausbrennen) or 14 (Reinigung) and the checkbox "Solo during PK deep cleaning" (parameter `solo_during_pk_cleaning`, default on) is set, the BWK treats the PK like an unavailable one (solo mode, `pk_state` in the diagnostics). While the state is unknown (no connection, no message yet), nothing changes.
+The PLC flags behind `PK.is_available()` do not show every time the pellet boiler stops heating (burnout, self-cleaning). `bwk_onoff.py` therefore also reads the HDG state (register 21, published by MBPP on `pk/view/dashboard/state`, retained) via MQTT (`pk_state.py`). While it is 6 (Ausbrennen) or 14 (Reinigung) and the checkbox "Solo during PK deep cleaning" (parameter `solo_during_pk_cleaning`, default on) is set, the BWK treats the PK like an unavailable one (solo mode, `pk_state` in the diagnostics), unless the PK was switched off on purpose (control `off`, e.g. by PK on/off): it may take priority again, so the BWK stays in top-up mode. While the state is unknown (no connection, no message yet), nothing changes.
 
 Same broker and credentials as above; optionally `MQTT_PK_STATE_TOPIC`, `MQTT_PK_STATE_MAX_AGE_HOURS` (ignore an older state, default no limit). The MQTT user needs read access to `pk/view/dashboard/state`.
 

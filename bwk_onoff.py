@@ -73,9 +73,10 @@ class BwkOnOff(BaseControlModule):
     self.buffer_tank.update(dt)
 
     # The boiler delivers no heat while it burns out or cleans itself, which the
-    # PLC flags do not show: treat it like an unavailable PK.
+    # PLC flags do not show: treat it like an unavailable PK. Not if the PK was
+    # switched off on purpose (PK on/off), then it takes priority again later.
     pk_not_heating = self.solo_during_pk_cleaning \
-        and self.pk_state is not None and self.pk_state.is_not_heating()
+        and self.pk_state is not None and self.pk_state.is_unexpectedly_not_heating(pk.control)
 
     if not pk.is_available() or pk_not_heating:
       # solo mode

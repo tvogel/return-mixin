@@ -5,6 +5,7 @@ from types import SimpleNamespace
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
+import control  # noqa: E402
 from pk_state import PkState, parse_state  # noqa: E402
 
 
@@ -38,6 +39,14 @@ class PkStateTest(unittest.TestCase):
     for value, expected in ((6, True), (14, True), (16, False), (10, False), (3, False)):
       state.update(value)
       self.assertEqual(state.is_not_heating(), expected, value)
+
+  def test_a_deliberately_switched_off_pk_is_not_unexpectedly_idle(self):
+    state = PkState()
+    state.update(6)
+    self.assertTrue(state.is_unexpectedly_not_heating(control.AUTO))
+    self.assertTrue(state.is_unexpectedly_not_heating(control.ON))
+    self.assertFalse(state.is_unexpectedly_not_heating(control.OFF))
+    self.assertFalse(PkState().is_unexpectedly_not_heating(control.AUTO))
 
   def test_unreadable_message_keeps_the_last_state(self):
     state = PkState()
