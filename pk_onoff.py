@@ -8,6 +8,7 @@ import datetime
 from pk import PK
 from bwk import BWK
 from buffer_tank import BufferTank
+from pk_shutdown import PkShutdown
 from base_control_module import BaseControlModule
 
 class PkOnOff(BaseControlModule):
@@ -21,14 +22,18 @@ class PkOnOff(BaseControlModule):
     self.last_update_dt = None
     self.heat_after_bwk_seconds = 300
     self.heat_after_bwk_dt = None
+    self.shutdown = PkShutdown()
 
   def _set_module_parameters(self, params):
     self.buffer_tank.set_parameters(params)
     self.heat_after_bwk_seconds = params.get("heat_after_bwk_seconds", self.heat_after_bwk_seconds)
+    if "shutdown_at" in params:
+      self.shutdown.set_at(params["shutdown_at"])
 
   def _get_module_parameters(self):
     params = self.buffer_tank.parameters()
     params["heat_after_bwk_seconds"] = self.heat_after_bwk_seconds
+    params["shutdown_at"] = self.shutdown.at_str()
     return params
 
   def _control_action(self, now):
@@ -57,12 +62,19 @@ class PkOnOff(BaseControlModule):
       diagnostics["heat_after_bwk_dt"] = "expired"
       self.heat_after_bwk_dt = None
 
+    if self.shutdown.at is not None:
+      diagnostics["shutdown_at"] = self.shutdown.at_str()
+
     if self.heat_after_bwk_dt is not None:
       diagnostics["heat_after_bwk_dt"] = self.heat_after_bwk_dt.replace(microsecond=0).isoformat()
 
     new_control_pk = pk.control
 
-    if not pk.is_available():
+    if self.shutdown.is_due(now):
+      # Shutdown for a pellet delivery: overrides the rest of the logic.
+      diagnostics["shutdown"] = True
+      new_control_pk = control.OFF
+    elif not pk.is_available():
       new_control_pk = control.OFF
     elif self.heat_after_bwk_dt is not None:
       new_control_pk = control.ON

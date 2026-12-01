@@ -31,6 +31,12 @@
   <input type="number" id="off_threshold" step="0.00001" />
   <label for="heat_after_bwk_minutes">Heat After BWK (minutes):</label>
   <input type="number" id="heat_after_bwk_minutes" step="0.00001" />
+  <label for="shutdown_at">Shutdown at (pellet delivery):</label>
+  <span>
+    <input type="datetime-local" id="shutdown_at" />
+    <button type="button" onclick="document.getElementById('shutdown_at').value = ''">Clear</button>
+    <small>Once this time has passed, PK on/off keeps the PK switched off (only while control is enabled). Clear the field and set parameters to put it back into operation.</small>
+  </span>
   {% elif controller_name == 'bhkw-onoff' %}
   <label for="on_threshold">On Threshold:</label>
   <input type="number" id="on_threshold" step="0.00001" />
@@ -81,6 +87,7 @@
       setFormValue('on_threshold', data.on_threshold);
       setFormValue('off_threshold', data.off_threshold);
       setFormValue('heat_after_bwk_minutes', (data.heat_after_bwk_seconds / 60).toFixed(2));
+      document.getElementById('shutdown_at').value = data.shutdown_at ?? '';
     {% elif controller_name == 'bhkw-onoff' %}
       setFormValue('on_threshold', data.on_threshold);
       setFormValue('off_threshold', data.off_threshold);
@@ -106,6 +113,7 @@
       params.on_threshold = getFormValue('on_threshold');
       params.off_threshold = getFormValue('off_threshold');
       params.heat_after_bwk_seconds = getFormValue('heat_after_bwk_minutes') * 60;
+      params.shutdown_at = document.getElementById('shutdown_at').value || null;
     {% elif controller_name == 'bhkw-onoff' %}
       params.on_threshold = getFormValue('on_threshold');
       params.off_threshold = getFormValue('off_threshold');

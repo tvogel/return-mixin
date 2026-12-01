@@ -121,3 +121,9 @@ The PLC flags behind `PK.is_available()` do not show every time the pellet boile
 Same broker and credentials as above; optionally `MQTT_PK_STATE_TOPIC`, `MQTT_PK_STATE_MAX_AGE_HOURS` (ignore an older state, default no limit). The MQTT user needs read access to `pk/view/dashboard/state`.
 
 Tests: `python -m unittest tests.test_pk_state`
+
+## PK shutdown for a pellet delivery
+
+The pellet boiler must be switched off before pellets are delivered. The PK on/off page has a field "Shutdown at (pellet delivery)" (parameter `shutdown_at`, local time of the control computer, e.g. `2026-12-03T07:30`). Once that time has passed, PK on/off switches the PK release in the GLT (`PRG_WV.FB_Pelletkessel.BWS.iStellung`) off in every cycle (30 s), overriding the rest of its logic; like all of it, only while "Enable Control" is checked. Clearing the field puts the PK back into operation: from the next cycle on, the normal logic decides again. The time is kept in `pk_onoff_params.json`, so the shutdown survives a service restart. Diagnostics show `shutdown_at` while a time is set and `shutdown` while it is in force. While the shutdown is due and the PK is actually off, BWK on/off runs in solo mode (diagnostics `pk_shutdown`), so the BWK heats alone during the delivery; it reads the time directly from the PK on/off module in the same service.
+
+Tests: `python -m unittest tests.test_pk_shutdown`

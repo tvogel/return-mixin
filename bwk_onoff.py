@@ -8,6 +8,8 @@ import control
 from bwk import BWK
 from pk import PK
 import pk_state
+from pk_onoff import pk_onoff
+from pk_shutdown import pk_shut_down
 from base_control_module import BaseControlModule
 from distribution import any_consumer_on
 from buffer_tank import BufferTank
@@ -78,7 +80,10 @@ class BwkOnOff(BaseControlModule):
     pk_not_heating = self.solo_during_pk_cleaning \
         and self.pk_state is not None and self.pk_state.is_unexpectedly_not_heating(pk.control)
 
-    if not pk.is_available() or pk_not_heating:
+    # Pellet delivery: while PK on/off holds the PK off, the BWK heats alone.
+    pk_shutdown = pk_shut_down(pk_onoff.shutdown, pk.control, now)
+
+    if not pk.is_available() or pk_not_heating or pk_shutdown:
       # solo mode
       diagnostics = {
         'mode': 'solo',
@@ -87,6 +92,8 @@ class BwkOnOff(BaseControlModule):
       }
       if pk_not_heating:
         diagnostics['pk_state'] = self.pk_state.state()
+      if pk_shutdown:
+        diagnostics['pk_shutdown'] = pk_onoff.shutdown.at_str()
 
       if (control_bwk := self.buffer_tank.get_control()) is not None and control_bwk != bwk.control:
         diagnostics['control_bwk'] = control.control_str(control_bwk)
