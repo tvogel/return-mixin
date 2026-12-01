@@ -30,11 +30,10 @@ ptyprocess==0.7.0
 pure_eval==0.2.3
 pyads==3.4.2
 Pygments==2.19.1
-pypiwin32==223
 python-dateutil==2.9.0.post0
 python-dotenv==1.1.1
 pytz==2025.2
-pywin32==308
+pywin32==308; sys_platform == "win32"
 pyzmq==26.2.1
 six==1.17.0
 stack-data==0.6.3
